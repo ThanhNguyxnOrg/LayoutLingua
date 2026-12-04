@@ -52,6 +52,9 @@ MAX_UPLOAD_BYTES = 100 * 1024 * 1024  # 100 MB upload limit
 PARSER_VERSION = "2.18"
 
 _SAFE_DOC_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_LOOPBACK_AUTHORITY = r"(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?"
+_LOOPBACK_HOST_RE = re.compile(_LOOPBACK_AUTHORITY, re.IGNORECASE | re.ASCII)
+_LOOPBACK_ORIGIN_RE = re.compile(rf"https?://{_LOOPBACK_AUTHORITY}", re.IGNORECASE | re.ASCII)
 _BLOCKED_SSRF_HOSTS = frozenset({
     "169.254.169.254",
     "metadata.google.internal",
@@ -1238,32 +1241,30 @@ def _run_translation_worker(doc_id: str, req_json: dict, job_id: str = "") -> No
 class LayoutLinguaHandler(BaseHTTPRequestHandler):
     """HTTP request handler for LayoutLingua desktop client API."""
 
-    def _send_cors_headers(self) -> None:
-        origin = self.headers.get("Origin", "")
-        allowed = False
-        if not origin:
-            allowed = True
-        else:
-            o_low = origin.lower()
-            if (
-                o_low.startswith("http://localhost:")
-                or o_low.startswith("http://127.0.0.1:")
-                or o_low.startswith("https://localhost:")
-                or o_low.startswith("https://127.0.0.1:")
-                or o_low in ("http://localhost", "http://127.0.0.1")
-                or o_low.startswith("tauri://")
-                or "tauri.localhost" in o_low
-            ):
-                allowed = True
+    def parse_request(self) -> bool:
+        if not super().parse_request():
+            return False
 
-        if allowed:
-            self.send_header("Access-Control-Allow-Origin", origin if origin else "*")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header(
-                "Access-Control-Allow-Headers",
-                "Content-Type, Authorization, X-Filename, X-Doc-Id",
-            )
-            self.send_header("Access-Control-Max-Age", "86400")
+        hosts = self.headers.get_all("Host", [])
+        origins = self.headers.get_all("Origin", [])
+        if (
+            len(hosts) != 1
+            or not _LOOPBACK_HOST_RE.fullmatch(hosts[0])
+            or len(origins) > 1
+            or (origins and not _LOOPBACK_ORIGIN_RE.fullmatch(origins[0]))
+        ):
+            self.send_error(403)
+            return False
+        return True
+
+    def _send_cors_headers(self) -> None:
+        self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin", "*"))
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header(
+            "Access-Control-Allow-Headers",
+            "Content-Type, Authorization, X-Filename, X-Doc-Id",
+        )
+        self.send_header("Access-Control-Max-Age", "86400")
 
     def do_OPTIONS(self) -> None:
         self.send_response(204)

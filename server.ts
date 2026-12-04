@@ -137,6 +137,7 @@ async function startServer() {
   void waitForPythonEngine(6000)
 
   const app = express()
+  const server = http.createServer(app)
   const PORT = Number(process.env.PORT) || 3000
   const host = process.env.HOST || '127.0.0.1'
   const bindAuthority = isIPv6(host) ? `[${host}]` : host
@@ -276,6 +277,8 @@ async function startServer() {
       await waitForPythonEngine(15000)
     }
 
+    const engineAuthority = `127.0.0.1:${PYTHON_PORT}`
+    const origin = req.headers.origin
     const proxyReq = http.request(
       {
         hostname: '127.0.0.1',
@@ -284,14 +287,15 @@ async function startServer() {
         method: req.method,
         headers: {
           ...req.headers,
-          host: `127.0.0.1:${PYTHON_PORT}`,
+          host: engineAuthority,
+          ...(origin !== undefined && { origin: `http://${engineAuthority}` }),
         },
       },
       (proxyRes) => {
         res.status(proxyRes.statusCode || 200)
         for (const [k, v] of Object.entries(proxyRes.headers)) {
           if (v !== undefined) {
-            res.setHeader(k, v as any)
+            res.setHeader(k, k === 'access-control-allow-origin' && origin !== undefined ? origin : v)
           }
         }
         proxyRes.pipe(res)
@@ -325,13 +329,15 @@ async function startServer() {
     })
   } else {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: process.env.DISABLE_HMR === 'true'
+        ? { middlewareMode: true, ws: false }
+        : { middlewareMode: true, hmr: { server } },
       appType: 'spa',
     })
     app.use(vite.middlewares)
   }
 
-  app.listen(PORT, host, () => {
+  server.listen(PORT, host, () => {
     console.log(`[LayoutLingua] Frontend + Python Engine Proxy listening on http://${bindAuthority}:${PORT}`)
   })
 }
