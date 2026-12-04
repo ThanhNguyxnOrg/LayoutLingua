@@ -304,8 +304,10 @@ npm install --legacy-peer-deps
 ### 2️⃣ Run Dev Server (Developer Testing Only)
 ```bash
 # Boot Express/Vite UI dev server and Python Engine:
-npm run dev                         # 🚀 http://localhost:3000 (auto-spawns Python on :8765)
+npm run dev                         # 🚀 http://127.0.0.1:3000 (auto-spawns Python on :8765)
 ```
+
+The dev/start server binds to loopback by default. Set the `HOST` environment variable to a specific bind address only if you intend to expose the server beyond loopback. Do not use this override on an untrusted network.
 
 ### 3️⃣ Verification Suite
 ```bash

@@ -52,6 +52,9 @@ MAX_UPLOAD_BYTES = 100 * 1024 * 1024  # 100 MB upload limit
 PARSER_VERSION = "2.18"
 
 _SAFE_DOC_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_LOOPBACK_AUTHORITY = r"(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?"
+_LOOPBACK_HOST_RE = re.compile(_LOOPBACK_AUTHORITY, re.IGNORECASE | re.ASCII)
+_LOOPBACK_ORIGIN_RE = re.compile(rf"https?://{_LOOPBACK_AUTHORITY}", re.IGNORECASE | re.ASCII)
 _BLOCKED_SSRF_HOSTS = frozenset({
     "169.254.169.254",
     "metadata.google.internal",
@@ -360,7 +363,7 @@ def _get_disk_translated_mtime(doc_id: str) -> float:
 
 
 def _get_or_recover_session(doc_id: str, require_ir: bool = False) -> Optional[dict[str, Any]]:
-    """Retrieve session from RAM or transparently recover from persistent disk cache or local files."""
+    """Retrieve a session from memory or the app's persistent cache."""
     doc_id = _sanitize_doc_id(doc_id)
     if not doc_id:
         return None
@@ -441,33 +444,6 @@ def _get_or_recover_session(doc_id: str, require_ir: bool = False) -> Optional[d
                                 pass
                 if pdf_bytes:
                     break
-
-        # Strategy 3: Check candidate file paths (Desktop, Downloads, Documents, cwd) if doc_id is a safe bare filename
-        if not pdf_bytes:
-            candidate_paths: list[Path] = []
-            safe_name = os.path.basename(doc_id)
-            if safe_name and safe_name not in (".", ".."):
-                p = Path(safe_name)
-                candidate_paths.append(Path.cwd() / p.name)
-                if not p.suffix:
-                    candidate_paths.append(Path.cwd() / f"{p.name}.pdf")
-                try:
-                    folders = get_user_known_folders()
-                    for fld in folders.values():
-                        candidate_paths.append(Path(fld) / p.name)
-                        if not p.suffix:
-                            candidate_paths.append(Path(fld) / f"{p.name}.pdf")
-                except Exception:
-                    pass
-
-            for cand in candidate_paths:
-                try:
-                    if cand.is_file() and cand.suffix.lower() == ".pdf":
-                        pdf_bytes = cand.read_bytes()
-                        meta_info = {"filename": cand.name, "doc_id": doc_id}
-                        break
-                except Exception:
-                    continue
 
         if not pdf_bytes:
             return None
@@ -1265,32 +1241,31 @@ def _run_translation_worker(doc_id: str, req_json: dict, job_id: str = "") -> No
 class LayoutLinguaHandler(BaseHTTPRequestHandler):
     """HTTP request handler for LayoutLingua desktop client API."""
 
-    def _send_cors_headers(self) -> None:
-        origin = self.headers.get("Origin", "")
-        allowed = False
-        if not origin:
-            allowed = True
-        else:
-            o_low = origin.lower()
-            if (
-                o_low.startswith("http://localhost:")
-                or o_low.startswith("http://127.0.0.1:")
-                or o_low.startswith("https://localhost:")
-                or o_low.startswith("https://127.0.0.1:")
-                or o_low in ("http://localhost", "http://127.0.0.1")
-                or o_low.startswith("tauri://")
-                or "tauri.localhost" in o_low
-            ):
-                allowed = True
+    def parse_request(self) -> bool:
+        if not super().parse_request():
+            return False
 
-        if allowed:
-            self.send_header("Access-Control-Allow-Origin", origin if origin else "*")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header(
-                "Access-Control-Allow-Headers",
-                "Content-Type, Authorization, X-Filename, X-Doc-Id",
-            )
-            self.send_header("Access-Control-Max-Age", "86400")
+        hosts = self.headers.get_all("Host", [])
+        origins = self.headers.get_all("Origin", [])
+        if (
+            len(hosts) != 1
+            or not _LOOPBACK_HOST_RE.fullmatch(hosts[0])
+            or len(origins) > 1
+            or (origins and not _LOOPBACK_ORIGIN_RE.fullmatch(origins[0]))
+        ):
+            self.send_error(403)
+            return False
+        return True
+
+    def _send_cors_headers(self) -> None:
+        origin = self.headers.get("Origin", "*").replace("\r", "").replace("\n", "")
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header(
+            "Access-Control-Allow-Headers",
+            "Content-Type, Authorization, X-Filename, X-Doc-Id",
+        )
+        self.send_header("Access-Control-Max-Age", "86400")
 
     def do_OPTIONS(self) -> None:
         self.send_response(204)

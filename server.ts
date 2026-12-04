@@ -3,6 +3,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import os from 'node:os'
 import http from 'node:http'
+import { isIPv6 } from 'node:net'
 import { spawn, execSync, type ChildProcess } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { createServer as createViteServer } from 'vite'
@@ -127,12 +128,41 @@ const PROXY_PREFIXES = [
   '/session-status',
 ]
 
+function isEnginePath(requestPath: string): boolean {
+  return PROXY_PREFIXES.some((prefix) => requestPath.startsWith(prefix))
+}
+
 async function startServer() {
   ensurePythonEngineRunning()
   void waitForPythonEngine(6000)
 
   const app = express()
+  const server = http.createServer(app)
   const PORT = Number(process.env.PORT) || 3000
+  const host = process.env.HOST || '127.0.0.1'
+  const bindAuthority = isIPv6(host) ? `[${host}]` : host
+  const allowedHosts = new Set<string>()
+  for (const hostname of ['localhost', '127.0.0.1', '[::1]', bindAuthority.toLowerCase()]) {
+    allowedHosts.add(`${hostname}:${PORT}`)
+    if (PORT === 80) allowedHosts.add(hostname)
+  }
+  const allowedOrigins = new Set(Array.from(allowedHosts, (authority) => `http://${authority}`))
+
+  app.use((req, res, next) => {
+    // Express also matches the local API handlers case-insensitively.
+    if (!isEnginePath(req.path.toLowerCase())) return next()
+
+    const requestHost = req.headers.host?.toLowerCase()
+    const origin = req.headers.origin?.toLowerCase()
+    if (
+      !requestHost || !allowedHosts.has(requestHost) ||
+      (origin !== undefined && !allowedOrigins.has(origin))
+    ) {
+      res.sendStatus(403)
+      return
+    }
+    next()
+  })
 
   const resolveUserDirectory = (rawDir: string): string => {
     const home = path.resolve(os.homedir())
@@ -238,10 +268,7 @@ async function startServer() {
 
   // Proxy all engine API endpoints directly to the Python LayoutLingua server (port 8765)
   app.use(async (req, res, next) => {
-    const shouldProxy = PROXY_PREFIXES.some(
-      (p) => req.path === p || req.path.startsWith(p)
-    )
-    if (!shouldProxy) {
+    if (!isEnginePath(req.path)) {
       return next()
     }
 
@@ -250,6 +277,8 @@ async function startServer() {
       await waitForPythonEngine(15000)
     }
 
+    const engineAuthority = `127.0.0.1:${PYTHON_PORT}`
+    const origin = req.headers.origin
     const proxyReq = http.request(
       {
         hostname: '127.0.0.1',
@@ -258,14 +287,15 @@ async function startServer() {
         method: req.method,
         headers: {
           ...req.headers,
-          host: `127.0.0.1:${PYTHON_PORT}`,
+          host: engineAuthority,
+          ...(origin !== undefined && { origin: `http://${engineAuthority}` }),
         },
       },
       (proxyRes) => {
         res.status(proxyRes.statusCode || 200)
         for (const [k, v] of Object.entries(proxyRes.headers)) {
           if (v !== undefined) {
-            res.setHeader(k, v as any)
+            res.setHeader(k, k === 'access-control-allow-origin' && origin !== undefined ? origin : v)
           }
         }
         proxyRes.pipe(res)
@@ -299,14 +329,16 @@ async function startServer() {
     })
   } else {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: process.env.DISABLE_HMR === 'true'
+        ? { middlewareMode: true, ws: false }
+        : { middlewareMode: true, hmr: { server } },
       appType: 'spa',
     })
     app.use(vite.middlewares)
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[LayoutLingua] Frontend + Python Engine Proxy listening on http://0.0.0.0:${PORT}`)
+  server.listen(PORT, host, () => {
+    console.log(`[LayoutLingua] Frontend + Python Engine Proxy listening on http://${bindAuthority}:${PORT}`)
   })
 }
 
