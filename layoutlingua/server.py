@@ -360,7 +360,7 @@ def _get_disk_translated_mtime(doc_id: str) -> float:
 
 
 def _get_or_recover_session(doc_id: str, require_ir: bool = False) -> Optional[dict[str, Any]]:
-    """Retrieve session from RAM or transparently recover from persistent disk cache or local files."""
+    """Retrieve a session from memory or the app's persistent cache."""
     doc_id = _sanitize_doc_id(doc_id)
     if not doc_id:
         return None
@@ -441,33 +441,6 @@ def _get_or_recover_session(doc_id: str, require_ir: bool = False) -> Optional[d
                                 pass
                 if pdf_bytes:
                     break
-
-        # Strategy 3: Check candidate file paths (Desktop, Downloads, Documents, cwd) if doc_id is a safe bare filename
-        if not pdf_bytes:
-            candidate_paths: list[Path] = []
-            safe_name = os.path.basename(doc_id)
-            if safe_name and safe_name not in (".", ".."):
-                p = Path(safe_name)
-                candidate_paths.append(Path.cwd() / p.name)
-                if not p.suffix:
-                    candidate_paths.append(Path.cwd() / f"{p.name}.pdf")
-                try:
-                    folders = get_user_known_folders()
-                    for fld in folders.values():
-                        candidate_paths.append(Path(fld) / p.name)
-                        if not p.suffix:
-                            candidate_paths.append(Path(fld) / f"{p.name}.pdf")
-                except Exception:
-                    pass
-
-            for cand in candidate_paths:
-                try:
-                    if cand.is_file() and cand.suffix.lower() == ".pdf":
-                        pdf_bytes = cand.read_bytes()
-                        meta_info = {"filename": cand.name, "doc_id": doc_id}
-                        break
-                except Exception:
-                    continue
 
         if not pdf_bytes:
             return None
