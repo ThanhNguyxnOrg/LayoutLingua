@@ -128,6 +128,10 @@ const PROXY_PREFIXES = [
   '/session-status',
 ]
 
+function isEnginePath(requestPath: string): boolean {
+  return PROXY_PREFIXES.some((prefix) => requestPath.startsWith(prefix))
+}
+
 async function startServer() {
   ensurePythonEngineRunning()
   void waitForPythonEngine(6000)
@@ -136,6 +140,28 @@ async function startServer() {
   const PORT = Number(process.env.PORT) || 3000
   const host = process.env.HOST || '127.0.0.1'
   const bindAuthority = isIPv6(host) ? `[${host}]` : host
+  const allowedHosts = new Set<string>()
+  for (const hostname of ['localhost', '127.0.0.1', '[::1]', bindAuthority.toLowerCase()]) {
+    allowedHosts.add(`${hostname}:${PORT}`)
+    if (PORT === 80) allowedHosts.add(hostname)
+  }
+  const allowedOrigins = new Set(Array.from(allowedHosts, (authority) => `http://${authority}`))
+
+  app.use((req, res, next) => {
+    // Express also matches the local API handlers case-insensitively.
+    if (!isEnginePath(req.path.toLowerCase())) return next()
+
+    const requestHost = req.headers.host?.toLowerCase()
+    const origin = req.headers.origin?.toLowerCase()
+    if (
+      !requestHost || !allowedHosts.has(requestHost) ||
+      (origin !== undefined && !allowedOrigins.has(origin))
+    ) {
+      res.sendStatus(403)
+      return
+    }
+    next()
+  })
 
   const resolveUserDirectory = (rawDir: string): string => {
     const home = path.resolve(os.homedir())
@@ -241,10 +267,7 @@ async function startServer() {
 
   // Proxy all engine API endpoints directly to the Python LayoutLingua server (port 8765)
   app.use(async (req, res, next) => {
-    const shouldProxy = PROXY_PREFIXES.some(
-      (p) => req.path === p || req.path.startsWith(p)
-    )
-    if (!shouldProxy) {
+    if (!isEnginePath(req.path)) {
       return next()
     }
 
