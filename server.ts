@@ -3,6 +3,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import os from 'node:os'
 import http from 'node:http'
+import { isIPv6 } from 'node:net'
 import { spawn, execSync, type ChildProcess } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { createServer as createViteServer } from 'vite'
@@ -133,6 +134,8 @@ async function startServer() {
 
   const app = express()
   const PORT = Number(process.env.PORT) || 3000
+  const host = process.env.HOST || '127.0.0.1'
+  const bindAuthority = isIPv6(host) ? `[${host}]` : host
 
   const resolveUserDirectory = (rawDir: string): string => {
     const home = path.resolve(os.homedir())
@@ -305,8 +308,8 @@ async function startServer() {
     app.use(vite.middlewares)
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[LayoutLingua] Frontend + Python Engine Proxy listening on http://0.0.0.0:${PORT}`)
+  app.listen(PORT, host, () => {
+    console.log(`[LayoutLingua] Frontend + Python Engine Proxy listening on http://${bindAuthority}:${PORT}`)
   })
 }
 
