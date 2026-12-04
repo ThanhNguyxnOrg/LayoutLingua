@@ -30,8 +30,7 @@ on:
         type: string
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   harvest-and-sync:
@@ -40,6 +39,7 @@ jobs:
 
     steps:
       - name: Mint repository-scoped ThanhNguyxnAgent token
+        if: github.ref == 'refs/heads/main'
         id: app-token
         uses: ThanhNguyxnOrg/.github/.github/actions/agent-token@agent-v1
         with:
@@ -50,7 +50,7 @@ jobs:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v7
         with:
-          token: ${{ steps.app-token.outputs.token }}
+          token: ${{ steps.app-token.outputs.token || github.token }}
           fetch-depth: 0
           persist-credentials: true
 
@@ -59,27 +59,29 @@ jobs:
         with:
           python-version: '3.12'
           cache: 'pip'
+          cache-dependency-path: pyproject.toml
 
       - name: 📦 Install Test Dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install pytest
+        run: python -m pip install '.[dev]'
 
       - name: 🌐 Run Automated Wikidata Glossary Crawler
+        env:
+          DOMAIN: ${{ inputs.domain || 'all' }}
+          LIMIT: ${{ inputs.limit_per_root || '120' }}
         run: |
-          DOMAIN="${{ github.event.inputs.domain || 'all' }}"
-          LIMIT="${{ github.event.inputs.limit_per_root || '120' }}"
           echo "Starting automated web crawl for domain: $DOMAIN (limit: $LIMIT)"
           python scripts/harvest_wikidata_glossary.py --domain "$DOMAIN" --limit-per-root "$LIMIT"
 
       - name: 🧪 Validate Integrity & Glossary Unit Tests
         run: |
-          pytest -v tests/test_glossary.py
+          python -m pytest -v tests/test_glossary.py
 
       - name: Set ThanhNguyxnAgent commit identity
+        if: github.ref == 'refs/heads/main'
         uses: ThanhNguyxnOrg/.github/.github/actions/agent-git-identity@agent-v1
 
       - name: 🚀 Commit and Push Updates via ThanhNguyxnAgent
+        if: github.ref == 'refs/heads/main'
         run: |
           # Check for changes in glossary resources
           if git status --porcelain layoutlingua/resources/glossary/ | grep -q .; then
