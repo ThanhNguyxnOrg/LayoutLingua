@@ -1,8 +1,9 @@
 from http.client import HTTPConnection
+from unittest.mock import Mock
 
 import pytest
 
-from layoutlingua.server import start_server
+from layoutlingua.server import LayoutLinguaHandler, start_server
 
 
 @pytest.fixture(scope="module")
@@ -72,3 +73,11 @@ def test_rejects_invalid_host_or_origin(server_address, headers):
 def test_rejects_untrusted_origin_before_method_dispatch(server_address, method):
     headers = [("Host", "localhost"), ("Origin", "http://example.test")]
     assert request(server_address, method, headers) == (403, None)
+
+
+def test_cors_header_strips_line_breaks():
+    handler = Mock(headers={"Origin": "http://localhost\r\n"})
+
+    LayoutLinguaHandler._send_cors_headers(handler)
+
+    handler.send_header.assert_any_call("Access-Control-Allow-Origin", "http://localhost")

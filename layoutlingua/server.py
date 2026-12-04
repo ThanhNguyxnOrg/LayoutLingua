@@ -1258,7 +1258,8 @@ class LayoutLinguaHandler(BaseHTTPRequestHandler):
         return True
 
     def _send_cors_headers(self) -> None:
-        self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin", "*"))
+        origin = self.headers.get("Origin", "*").replace("\r", "").replace("\n", "")
+        self.send_header("Access-Control-Allow-Origin", origin)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header(
             "Access-Control-Allow-Headers",
