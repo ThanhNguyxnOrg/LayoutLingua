@@ -114,3 +114,27 @@ All notable changes to **LayoutLingua** are documented in this file.
 
 - bundle sentencepiece binaries in Windows builds (#69) ([940c0cc](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/940c0cc4095bf1423223f2047abe238ae318277e))
 
+## [2.0.4] - 2026-12-12
+
+### Other changes
+
+- chore(deps-dev): bump @types/node from 26.6.6 to 26.6.7 (#71) ([13ffa05](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/13ffa0503ee94c088bd5e7518062265dd643441e))
+- chore(deps): bump lucide-react from 1.75.0 to 1.79.0 (#75) ([d3c5937](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/d3c593752b06a3b62a627a7707a522170ef30746))
+- chore(deps-dev): bump @types/react from 19.3.0 to 19.3.1 (#73) ([0db4e57](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/0db4e5710fc2aee8538356a7b53c971c4ea1935a))
+- chore(deps-dev): bump autoprefixer from 10.6.2 to 10.7.0 (#72) ([21fdf93](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/21fdf937d7a3adf1db5060767047999147d74235))
+- chore(deps): bump @google/genai from 3.6.0 to 3.6.1 (#74) ([248373c](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/248373cff85252951c3514e2fbf0eebd53d92309))
+- Restrict the dev server to localhost and remove filesystem PDF recovery (#76) ([3a12bec](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/3a12bece36874d9a644af101bf56b7395c0e0cd3))
+- Fix scheduled glossary validation and macOS CI capacity ([a6bd51a](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/a6bd51ada4275648fb51592882ee2501e26f59c9))
+- Use an ARM64 macOS runner compatible with ONNX Runtime ([77cd396](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/77cd396de57a31bdcf1ce667ce4d97b97101edb0))
+- chore(deps): bump ws from 8.22.0 to 8.23.1 (#78) ([a3af731](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/a3af731149eb7e0e71139aba1f374365746d4628))
+- chore(deps): bump lucide-react from 1.79.0 to 1.85.0 (#79) ([fbca7db](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/fbca7dbddc5a75e8949e61d61004b208cd0e4854))
+- chore(deps): bump vite from 8.3.8 to 8.4.1 (#81) ([fb8c262](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/fb8c262c0cfa1b0e9457e7f8b6730bd96ae80df3))
+- chore(deps-dev): bump @types/node from 26.6.7 to 26.6.11 (#80) ([e6d7b9c](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/e6d7b9cc5a4fbd5709cf363453843717a8f30c38))
+- chore(deps-dev): bump autoprefixer from 10.7.0 to 10.7.1 (#83) ([18f31ab](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/18f31ab9c845b8e3dbb0559aa02d3eef8ee5f8fc))
+- chore(deps-dev): bump @types/react from 19.3.1 to 19.3.3 (#82) ([26c6f13](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/26c6f13337de7f0b676f8806a76912fbb4d03876))
+- chore(deps): bump lucide-react from 1.85.0 to 1.89.0 (#86) ([e6ba579](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/e6ba5799754b06085acb2de5745ae09ad6ff166b))
+- chore(deps): bump vite from 8.4.1 to 8.4.2 (#85) ([cc16c39](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/cc16c3906882bc04ce28975fbb62fa65648784e4))
+- chore(deps): bump @google/genai from 3.6.1 to 3.8.0 (#87) ([7591ecf](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/7591ecf59df832b88589a833b4fe707026b7b343))
+- chore(deps): bump @vitejs/plugin-react from 6.3.0 to 6.3.1 (#88) ([ec484ea](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/ec484eaf2fde3390993b69ba635eb35b8e48a862))
+- chore(deps): bump motion from 14.14.0 to 15.0.2 (#84) ([ce46fc6](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/ce46fc61e56d05b21b92fea5dafb76028362c3a6))
+
