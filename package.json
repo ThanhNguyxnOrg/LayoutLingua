@@ -33,7 +33,7 @@
     "autoprefixer": "^10.7.1",
     "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.4",
-    "tsx": "^4.21.0",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "@types/express": "^5.0.6"
   }
