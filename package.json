@@ -34,7 +34,7 @@
     "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.4",
     "tsx": "^4.23.16",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "@types/express": "^5.0.6"
   }
 }
