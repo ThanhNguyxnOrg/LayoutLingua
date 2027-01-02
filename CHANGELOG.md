@@ -148,3 +148,12 @@ All notable changes to **LayoutLingua** are documented in this file.
 - chore(deps-dev): bump typescript from 7.0.2 to 7.1.2 (#103) ([ef8cb39](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/ef8cb39ad967b9a37eec467f206d2a827998cece))
 - chore(deps): bump @vitejs/plugin-react from 6.3.1 to 6.4.0 (#105) ([b3d5213](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/b3d52131ecee0b3d937c5871f8ec47f37f67f964))
 
+## [2.0.6] - 2027-01-02
+
+### Other changes
+
+- chore(deps-dev): bump tsx from 4.23.16 to 4.23.18 (#108) ([aa66cb2](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/aa66cb202c80929c72a45733058e5ee221fed8d4))
+- chore(deps): bump lucide-react from 1.95.0 to 1.96.0 (#110) ([0dbe566](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/0dbe5664fd13e51f1f88f494d10e895ffcc30900))
+- chore(deps): bump vite from 8.4.5 to 8.4.6 (#109) ([6542e23](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/6542e232883cab1a2394e94fe9d314af51c76810))
+- chore(deps): bump ws from 8.23.1 to 8.23.4 (#111) ([7e9b228](https://github.com/ThanhNguyxnOrg/LayoutLingua/commit/7e9b228691bee6fa20763b5b870ce8610c9acd66))
+
